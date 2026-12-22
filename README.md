@@ -1,2 +1,220 @@
-# Zedepe-Remote
-Kontrol PC Windows dari browser HP lewat jaringan lokal: shortcut deck, soundboard, volume, keyboard, mouse, dan file manager. HP tidak perlu instal aplikasi.
+# Zedepe Remote
+
+**Kontrol PC atau laptop Windows langsung dari browser HP melalui jaringan lokal.** Tidak perlu memasang aplikasi tambahan di HP dan tidak membutuhkan layanan cloud.
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Version-1.4.0-blue?style=for-the-badge" alt="Version 1.4.0">
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11">
+  <img src="https://img.shields.io/badge/Publisher-ZEDEPE-black?style=for-the-badge" alt="ZEDEPE">
+</p>
+
+---
+
+## Daftar Isi
+
+- [Fitur](#fitur)
+- [Persyaratan](#persyaratan)
+- [Build dan Instalasi](#build-dan-instalasi)
+- [Penggunaan](#penggunaan)
+- [Perintah CLI](#perintah-cli)
+- [Konfigurasi](#konfigurasi)
+- [Arsitektur](#arsitektur)
+- [Keamanan](#keamanan)
+- [Troubleshooting](#troubleshooting)
+
+## Fitur
+
+### 🎛️ Deck
+- Shortcut aplikasi dengan ikon aslinya.
+- Opsi menjalankan aplikasi sebagai administrator.
+- Soundboard dengan dukungan MP3 dan WAV.
+- Mendukung hingga 100 tombol.
+
+### 🖥️ Control
+- Kontrol volume secara realtime.
+- Pengaturan kecerahan layar.
+- Kontrol media.
+- Manajemen jendela aplikasi (window).
+
+### ⌨️ Keyboard & Mouse
+- Touchpad untuk mengontrol kursor.
+- Input teks langsung dari HP.
+- Tombol modifier.
+- Dukungan tombol fungsi F1–F12.
+
+### 📁 Storage
+- File manager dengan fitur Quick Access.
+- Upload dan download file.
+- Salin dan pindahkan file.
+- Membuat dan mengekstrak ZIP.
+- Editor teks bawaan.
+
+### 🔐 Keamanan dan Personalisasi
+- Login menggunakan PIN.
+- Sesi login tersimpan.
+- Otomatis logout dari semua perangkat saat PIN diganti.
+- Tampilan Light Mode dan Dark Mode.
+
+## Persyaratan
+
+| Komponen | Persyaratan |
+|---|---|
+| Sistem Operasi | Windows 10 / 11 |
+| Hak Akses | Akun administrator |
+| Python | Versi 3.10 atau lebih baru (hanya untuk build) |
+| Inno Setup | Dipasang otomatis melalui `build.bat` menggunakan winget jika belum tersedia |
+
+## Build dan Instalasi
+
+### 1. Build aplikasi
+
+Jalankan file `build.bat` dari direktori proyek:
+
+```bat
+build.bat
+```
+
+Script akan menyiapkan kebutuhan build dan membuat installer aplikasi.
+
+### 2. Lokasi installer
+
+Setelah proses build selesai, file installer tersedia di:
+
+```text
+output\zedepe_remote_v1.4.0.exe
+```
+
+Jalankan installer dan ikuti proses instalasi. Masukkan PIN yang akan digunakan untuk mengakses panel.
+
+### 3. Menjalankan aplikasi
+
+Buka CMD baru, kemudian jalankan:
+
+```bat
+zr start
+```
+
+### 4. Mengakses dari HP
+
+Pastikan HP dan PC terhubung ke jaringan Wi-Fi yang sama, kemudian buka browser HP dan akses:
+
+```text
+http://zedepe.local
+```
+
+Alamat tersebut dapat disesuaikan melalui konfigurasi `DOMAIN` dan `PORT` di file `.env`.
+
+## Perintah CLI
+
+Zedepe Remote menyediakan perintah CLI melalui `zr` untuk mengelola service aplikasi.
+
+| Perintah | Keterangan |
+|---|---|
+| `zr start` | Memasang dan menjalankan service. Otomatis aktif setiap booting. |
+| `zr stop` | Menghentikan seluruh proses dan menghapus service. |
+| `zr status` | Memeriksa status service dan panel. |
+| `zr config` | Membuka file konfigurasi `.env`. |
+| `zr uninstall` | Menghapus aplikasi. |
+
+## Konfigurasi
+
+File konfigurasi `.env` berada di direktori:
+
+```text
+C:\Zedepe Remote\.env
+```
+
+Setelah mengubah konfigurasi, restart service agar perubahan diterapkan:
+
+```bat
+zr stop
+zr start
+```
+
+### Daftar konfigurasi
+
+| Key | Fungsi |
+|---|---|
+| `PIN` | PIN login berupa angka, minimal 6 digit (wajib). |
+| `DOMAIN` | Nama domain mDNS yang harus berakhiran `.local`. |
+| `PORT` | Port panel web. Default: `80`. |
+| `SESSION_DAYS` | Durasi berlaku sesi login. |
+| `LOGIN_ATTEMPTS` | Batas percobaan login dengan PIN yang salah. |
+| `LOCK_SECONDS` | Durasi penguncian setelah batas kesalahan PIN tercapai. |
+| `MOUSE_SPEED` | Pengali kecepatan pergerakan mouse. |
+| `MAX_SHORTCUTS` | Batas jumlah tombol Deck (maksimal 100). |
+| `PROTECTED` | Daftar folder tambahan yang bersifat read-only, dipisahkan menggunakan `;`. |
+
+## Arsitektur
+
+Zedepe Remote menggunakan pendekatan Windows Service dan User Session Agent.
+
+Windows Service berjalan pada **Session 0**, sehingga tidak dapat berinteraksi langsung dengan desktop pengguna. Oleh karena itu, service hanya bertugas menjalankan proses agen pada sesi pengguna Windows yang sedang login.
+
+Agen tersebut menangani:
+
+- Web server menggunakan `aiohttp`.
+- Komunikasi realtime menggunakan WebSocket.
+- Pengumuman dan penemuan perangkat melalui mDNS.
+- Autentikasi serta kontrol sistem Windows.
+
+### Struktur file utama
+
+| File | Fungsi |
+|---|---|
+| `zr.py` | CLI dan pengelolaan Windows Service. |
+| `app.py` | Web server, autentikasi, dan kontrol sistem. |
+| `storage.py` | API untuk pengelolaan file. |
+| `storage.js` | Antarmuka file manager. |
+| `index.html` | Antarmuka utama aplikasi. |
+| `setup.iss` | Konfigurasi installer Inno Setup. |
+| `build.bat` | Script otomatisasi proses build. |
+
+## Keamanan
+
+> [!WARNING]
+> Zedepe Remote memiliki akses administrator ke PC Windows. Koneksi panel saat ini menggunakan HTTP tanpa enkripsi.
+
+Untuk menjaga keamanan perangkat:
+
+- Gunakan hanya pada jaringan lokal yang tepercaya.
+- Jangan melakukan port forwarding untuk membuka panel ke internet.
+- Jangan membagikan PIN akses kepada orang lain.
+- Jangan mengunggah atau melakukan commit file `.env` ke repository publik.
+
+## Troubleshooting
+
+### Panel tidak dapat diakses
+
+Jalankan perintah berikut untuk memeriksa status aplikasi:
+
+```bat
+zr status
+```
+
+Periksa juga file log:
+
+```text
+C:\Zedepe Remote\zr.log
+```
+
+### Domain `zedepe.local` tidak dapat dibuka
+
+Pastikan perangkat berada pada jaringan yang sama. Coba akses panel menggunakan alamat IP lokal PC:
+
+```text
+http://192.168.x.x
+```
+
+Ganti alamat tersebut dengan IP lokal PC yang sebenarnya.
+
+### Panel tidak aktif setelah komputer dinyalakan
+
+Panel baru aktif setelah pengguna berhasil login ke Windows karena agen berjalan pada sesi pengguna yang sedang aktif.
+
+---
+
+<p align="center">
+  <strong>ZEDEPE</strong><br>
+  <sub>Developed by Rumah Kardus Dev</sub>
+</p>

@@ -1,0 +1,76 @@
+#ifndef EnvFile
+  #define EnvFile ".env.example"
+#endif
+
+[Setup]
+AppName=Zedepe Remote
+AppVersion=1.4.0
+AppPublisher=ZEDEPE
+AppContact=Rumah Kardus Dev
+AppComments=Developed by Rumah Kardus Dev
+AppCopyright=Copyright (C) 2026 ZEDEPE
+VersionInfoVersion=1.4.0
+VersionInfoCompany=ZEDEPE
+VersionInfoDescription=Zedepe Remote Setup - Rumah Kardus Dev
+SetupIconFile=icon.ico
+UninstallDisplayIcon={app}\zr.exe
+DefaultDirName=C:\Zedepe Remote
+DisableDirPage=yes
+DisableProgramGroupPage=yes
+PrivilegesRequired=admin
+ArchitecturesInstallIn64BitMode=x64compatible
+ChangesEnvironment=yes
+OutputDir=output
+OutputBaseFilename=zedepe_remote_v1.4.0
+
+[Tasks]
+Name: path; Description: "Add to PATH"
+
+[Files]
+Source: "dist\zr\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+Source: "index.html"; DestDir: "{app}"; Flags: ignoreversion
+Source: "storage.js"; DestDir: "{app}"; Flags: ignoreversion
+Source: "favicon.png"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#EnvFile}"; DestDir: "{app}"; DestName: ".env"; Flags: onlyifdoesntexist
+
+[Registry]
+Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Tasks: path; Check: NeedsPath
+
+[Run]
+Filename: "{sys}\icacls.exe"; Parameters: """{app}"" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX"; Flags: runhidden
+Filename: "{sys}\notepad.exe"; Parameters: """{app}\.env"""; Description: "Set up PIN"; Flags: postinstall runascurrentuser
+
+[UninstallRun]
+Filename: "{app}\zr.exe"; Parameters: "stop"; Flags: runhidden; RunOnceId: "stop"
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}"
+
+[Code]
+const Key = 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment';
+
+function NeedsPath: Boolean;
+var P: string;
+begin
+  Result := not RegQueryStringValue(HKLM, Key, 'Path', P) or (Pos(Lowercase(';' + ExpandConstant('{app}') + ';'), Lowercase(';' + P + ';')) = 0);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var C: Integer;
+begin
+  Exec(ExpandConstant('{sys}\sc.exe'), 'stop ZedepeRemote', '', SW_HIDE, ewWaitUntilTerminated, C);
+  Exec(ExpandConstant('{sys}\schtasks.exe'), '/end /tn Zedepe', '', SW_HIDE, ewWaitUntilTerminated, C);
+  Exec(ExpandConstant('{sys}\schtasks.exe'), '/delete /tn Zedepe /f', '', SW_HIDE, ewWaitUntilTerminated, C);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM zr.exe', '', SW_HIDE, ewWaitUntilTerminated, C);
+  Result := '';
+end;
+
+procedure CurUninstallStepChanged(Step: TUninstallStep);
+var P: string;
+begin
+  if (Step = usPostUninstall) and RegQueryStringValue(HKLM, Key, 'Path', P) then
+  begin
+    StringChangeEx(P, ';' + ExpandConstant('{app}'), '', True);
+    RegWriteExpandStringValue(HKLM, Key, 'Path', P);
+  end;
+end;
