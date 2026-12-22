@@ -4,24 +4,24 @@
 
 [Setup]
 AppName=Zedepe Remote
-AppVersion=1.4.0
+AppVersion=1.4.1
 AppPublisher=ZEDEPE
 AppContact=Rumah Kardus Dev
 AppComments=Developed by Rumah Kardus Dev
 AppCopyright=Copyright (C) 2026 ZEDEPE
-VersionInfoVersion=1.4.0
+VersionInfoVersion=1.4.1
 VersionInfoCompany=ZEDEPE
 VersionInfoDescription=Zedepe Remote Setup - Rumah Kardus Dev
 SetupIconFile=icon.ico
 UninstallDisplayIcon={app}\zr.exe
 DefaultDirName=C:\Zedepe Remote
-DisableDirPage=yes
+DisableDirPage=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
 ChangesEnvironment=yes
 OutputDir=output
-OutputBaseFilename=zedepe_remote_v1.4.0
+OutputBaseFilename=zedepe_remote_v1.4.1
 
 [Tasks]
 Name: path; Description: "Add to PATH"
@@ -44,7 +44,14 @@ Filename: "{sys}\notepad.exe"; Parameters: """{app}\.env"""; Description: "Set u
 Filename: "{app}\zr.exe"; Parameters: "stop"; Flags: runhidden; RunOnceId: "stop"
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{app}"
+Type: filesandordirs; Name: "{app}\_internal"
+Type: filesandordirs; Name: "{app}\sounds"
+Type: filesandordirs; Name: "{app}\cache"
+Type: files; Name: "{app}\.secret"
+Type: files; Name: "{app}\deck.json"
+Type: files; Name: "{app}\zr.log"
+Type: files; Name: "{app}\.env"
+Type: dirifempty; Name: "{app}"
 
 [Code]
 const Key = 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment';
@@ -53,6 +60,27 @@ function NeedsPath: Boolean;
 var P: string;
 begin
   Result := not RegQueryStringValue(HKLM, Key, 'Path', P) or (Pos(Lowercase(';' + ExpandConstant('{app}') + ';'), Lowercase(';' + P + ';')) = 0);
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var Dir: string; Item: TFindRec;
+begin
+  Result := True;
+  if CurPageID <> wpSelectDir then exit;
+  Dir := RemoveBackslashUnlessRoot(WizardDirValue);
+  if FileExists(AddBackslash(Dir) + 'zr.exe') then exit;
+  if Length(Dir) <= 3 then Result := False
+  else if FindFirst(AddBackslash(Dir) + '*', Item) then
+  begin
+    try
+      repeat
+        if (Item.Name <> '.') and (Item.Name <> '..') then Result := False;
+      until not FindNext(Item);
+    finally
+      FindClose(Item);
+    end;
+  end;
+  if not Result then MsgBox('Choose a new or empty folder, for example D:\Zedepe Remote.', mbError, MB_OK);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;

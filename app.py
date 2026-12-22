@@ -1,9 +1,10 @@
 import asyncio, ctypes, hashlib, hmac, io, json, os, secrets, socket, subprocess, sys, time
 from ctypes import wintypes as W
+import wave
 from functools import lru_cache
 from pathlib import Path
 
-import comtypes, screen_brightness_control as sbc
+import av, comtypes, screen_brightness_control as sbc
 from aiohttp import web
 from comtypes import COMMETHOD, GUID, HRESULT, IUnknown
 from PIL import Image
@@ -257,17 +258,40 @@ async def ping(r):
     return web.Response(text="zedepe")
 
 
+def to_wav(source, target):
+    with av.open(str(source)) as media, wave.open(str(target), "wb") as out:
+        out.setnchannels(2)
+        out.setsampwidth(2)
+        out.setframerate(44100)
+        resampler = av.AudioResampler(format="s16", layout="stereo", rate=44100)
+        written = 0
+        for frame in [*media.decode(audio=0), None]:
+            for part in resampler.resample(frame):
+                out.writeframes(bytes(part.planes[0])[:part.samples * 4])
+                written += part.samples
+    if not written:
+        raise ValueError("No audio")
+
+
 async def add_sound(r):
     if not same_origin(r):
         raise web.HTTPUnauthorized()
-    ext, items = os.path.splitext(r.query["file"])[1].lower(), deck()
-    if ext not in (".mp3", ".wav") or len(items) >= LIMIT:
-        return web.Response(status=400, text="Use an MP3 or WAV file, and keep the deck under the limit")
+    if len(deck()) >= LIMIT:
+        return web.Response(status=400, text="The deck is full")
     SOUNDS.mkdir(exist_ok=True)
-    name = secrets.token_hex(6) + ext
-    with open(SOUNDS / name, "wb") as f:
-        async for chunk in r.content.iter_chunked(1 << 20):
-            f.write(chunk)
+    token = secrets.token_hex(6)
+    source, name = SOUNDS / (token + ".tmp"), token + ".wav"
+    try:
+        with open(source, "wb") as f:
+            async for chunk in r.content.iter_chunked(1 << 20):
+                f.write(chunk)
+        await asyncio.to_thread(to_wav, source, SOUNDS / name)
+    except Exception:
+        (SOUNDS / name).unlink(missing_ok=True)
+        return web.Response(status=400, text="Cannot read audio from this file")
+    finally:
+        source.unlink(missing_ok=True)
+    items = deck()
     items.append({"id": "snd:" + name, "name": r.query["name"][:60]})
     DECK.write_text(json.dumps(items), "utf-8")
     return web.json_response(items)

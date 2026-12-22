@@ -3,7 +3,7 @@
 **Kontrol PC atau laptop Windows langsung dari browser HP melalui jaringan lokal.** Tidak perlu memasang aplikasi tambahan di HP dan tidak membutuhkan layanan cloud.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.4.0-blue?style=for-the-badge" alt="Version 1.4.0">
+  <img src="https://img.shields.io/badge/Version-1.4.1-blue?style=for-the-badge" alt="Version 1.4.1">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/Developer-Rumah%20Kardus%20Dev-black?style=for-the-badge" alt="Developer: Rumah Kardus Dev">
 </p>
@@ -27,7 +27,7 @@
 ### 🎛️ Deck
 - Shortcut aplikasi dengan ikon aslinya.
 - Opsi menjalankan aplikasi sebagai administrator.
-- Soundboard dengan dukungan MP3 dan WAV.
+- Soundboard dengan dukungan berbagai format audio (MP3, WAV, FLAC, M4A, OGG, dan lainnya), termasuk audio dari file video.
 - Mendukung hingga 100 tombol.
 
 ### 🖥️ Control
@@ -39,6 +39,7 @@
 ### ⌨️ Keyboard & Mouse
 - Touchpad untuk mengontrol kursor.
 - Input teks langsung dari HP.
+- Sesi input otomatis berakhir saat keyboard HP ditutup.
 - Tombol modifier.
 - Dukungan tombol fungsi F1–F12.
 
@@ -54,6 +55,8 @@
 - Sesi login tersimpan.
 - Otomatis logout dari semua perangkat saat PIN diganti.
 - Tampilan Light Mode dan Dark Mode.
+- Tampilan responsif untuk HP, tablet, dan komputer.
+- Mode layar penuh.
 
 ## Persyaratan
 
@@ -79,12 +82,14 @@ build.bat
 Setelah proses build selesai, file installer tersedia di:
 
 ```text
-output\zedepe_remote_v1.4.0.exe
+output\zedepe_remote_v1.4.1.exe
 ```
 
-Jalankan installer dan ikuti proses instalasi. Masukkan PIN yang akan digunakan untuk mengakses panel.
+Jalankan installer dan ikuti proses instalasi. Lokasi instalasi dapat dipilih (default `C:\Zedepe Remote`), dan harus berupa folder baru atau kosong. Masukkan PIN yang akan digunakan untuk mengakses panel.
 
-### 3. Menjalankan aplikasi
+## Penggunaan
+
+### 1. Menjalankan aplikasi
 
 Buka CMD baru, kemudian jalankan:
 
@@ -92,7 +97,7 @@ Buka CMD baru, kemudian jalankan:
 zr start
 ```
 
-### 4. Mengakses dari HP
+### 2. Mengakses dari HP
 
 Pastikan HP dan PC terhubung ke jaringan Wi-Fi yang sama, kemudian buka browser HP dan akses:
 
@@ -114,7 +119,7 @@ Alamat tersebut dapat disesuaikan melalui konfigurasi `DOMAIN` dan `PORT` di fil
 
 ## Konfigurasi
 
-File konfigurasi `.env` berada di direktori:
+File konfigurasi `.env` berada di folder instalasi. Untuk lokasi default:
 
 ```text
 C:\Zedepe Remote\.env
@@ -153,6 +158,7 @@ Agen tersebut menangani:
 - Komunikasi realtime menggunakan WebSocket.
 - Pengumuman dan penemuan perangkat melalui mDNS.
 - Autentikasi serta kontrol sistem Windows.
+- Konversi audio soundboard menggunakan `PyAV` (FFmpeg).
 
 ### Struktur file utama
 
@@ -188,7 +194,7 @@ Jalankan perintah berikut untuk memeriksa status aplikasi:
 zr status
 ```
 
-Periksa juga file log:
+Periksa juga file log di folder instalasi. Untuk lokasi default:
 
 ```text
 C:\Zedepe Remote\zr.log

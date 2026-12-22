@@ -1,4 +1,4 @@
-import ctypes, os, subprocess, sys, urllib.request
+import ctypes, os, subprocess, sys, time, urllib.request
 from pathlib import Path
 import pywintypes, servicemanager, win32con, win32event, win32process, win32profile
 import win32security, win32service, win32serviceutil, win32ts
@@ -54,19 +54,24 @@ class Service(win32serviceutil.ServiceFramework):
 def stop():
     sh("sc", "stop", NAME)
     sh("sc", "delete", NAME)
-    sh("taskkill", "/F", "/IM", "zr.exe", "/FI", f"PID ne {os.getpid()}")
+    keep = [os.getpid()] + [int(a) for a in sys.argv[2:] if a.isdigit()]
+    sh("taskkill", "/F", "/IM", "zr.exe", *[x for pid in keep for x in ("/FI", f"PID ne {pid}")])
     sh("netsh", "advfirewall", "firewall", "delete", "rule", f"name={NAME}")
 
 
-def start():
-    pin = ""
+def running():
+    return "RUNNING" in sh("sc", "query", NAME).stdout
+
+
+def pin_ok():
     for line in (DIR / ".env").read_text("utf-8-sig").splitlines():
         if line.startswith("PIN="):
             pin = line[4:].strip()
-    if not (pin.isdigit() and len(pin) >= 6):
-        print("PIN must be at least 6 digits. Set it, then run zr start again.")
-        subprocess.Popen(["notepad", str(DIR / ".env")])
-        return
+            return pin.isdigit() and len(pin) >= 6
+    return False
+
+
+def start():
     stop()
     sh("netsh", "advfirewall", "firewall", "add", "rule", f"name={NAME}", "dir=in",
        "action=allow", f"program={EXE}", "profile=private")
@@ -87,8 +92,21 @@ def main():
         servicemanager.PrepareToHostSingle(Service)
         servicemanager.StartServiceCtrlDispatcher()
     elif cmd in ("start", "stop", "config"):
+        if cmd == "start" and not pin_ok():
+            print("PIN must be at least 6 digits. Save it in Notepad, then run zr start again.")
+            cmd = "config"
         if not ctypes.windll.shell32.IsUserAnAdmin():
-            ctypes.windll.shell32.ShellExecuteW(None, "runas", EXE, cmd + " --pause", None, 1)
+            script = ("$ErrorActionPreference='Stop'; "
+                      f"(Start-Process -FilePath '{EXE}' -ArgumentList '{cmd} {os.getpid()}' "
+                      "-Verb RunAs -WindowStyle Hidden -PassThru).WaitForExit()")
+            if sh("powershell", "-NoProfile", "-Command", script).returncode:
+                print("Cancelled: administrator permission was not granted.")
+            elif cmd != "config":
+                for _ in range(40):
+                    if cmd == "stop" or running():
+                        break
+                    time.sleep(0.25)
+                print("Zedepe Remote is running." if running() else "Zedepe Remote is stopped.")
             return
         if cmd == "start":
             start()
@@ -97,8 +115,6 @@ def main():
             print("Zedepe Remote stopped.")
         else:
             subprocess.Popen(["notepad", str(DIR / ".env")])
-        if "--pause" in sys.argv:
-            input("Press Enter to close")
     elif cmd == "status":
         lines = (DIR / ".env").read_text("utf-8-sig").splitlines()
         port = next((l[5:].strip() for l in lines if l.startswith("PORT=")), "80")
