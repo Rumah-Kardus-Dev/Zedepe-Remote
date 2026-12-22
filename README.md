@@ -5,7 +5,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Version-1.4.0-blue?style=for-the-badge" alt="Version 1.4.0">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11">
-  <img src="https://img.shields.io/badge/Publisher-ZEDEPE-black?style=for-the-badge" alt="ZEDEPE">
+  <img src="https://img.shields.io/badge/Developer-Rumah%20Kardus%20Dev-black?style=for-the-badge" alt="Developer: Rumah Kardus Dev">
 </p>
 
 ---
@@ -62,7 +62,7 @@
 | Sistem Operasi | Windows 10 / 11 |
 | Hak Akses | Akun administrator |
 | Python | Versi 3.10 atau lebih baru (hanya untuk build) |
-| Inno Setup | Dipasang otomatis melalui `build.bat` menggunakan winget jika belum tersedia |
+| Inno Setup | Dipasang otomatis melalui winget jika belum tersedia |
 
 ## Build dan Instalasi
 
@@ -73,8 +73,6 @@ Jalankan file `build.bat` dari direktori proyek:
 ```bat
 build.bat
 ```
-
-Script akan menyiapkan kebutuhan build dan membuat installer aplikasi.
 
 ### 2. Lokasi installer
 
@@ -99,14 +97,12 @@ zr start
 Pastikan HP dan PC terhubung ke jaringan Wi-Fi yang sama, kemudian buka browser HP dan akses:
 
 ```text
-http://zedepe.local
+http://pc.local
 ```
 
 Alamat tersebut dapat disesuaikan melalui konfigurasi `DOMAIN` dan `PORT` di file `.env`.
 
 ## Perintah CLI
-
-Zedepe Remote menyediakan perintah CLI melalui `zr` untuk mengelola service aplikasi.
 
 | Perintah | Keterangan |
 |---|---|
@@ -198,7 +194,7 @@ Periksa juga file log:
 C:\Zedepe Remote\zr.log
 ```
 
-### Domain `zedepe.local` tidak dapat dibuka
+### Domain `pc.local` tidak dapat dibuka
 
 Pastikan perangkat berada pada jaringan yang sama. Coba akses panel menggunakan alamat IP lokal PC:
 
@@ -215,6 +211,5 @@ Panel baru aktif setelah pengguna berhasil login ke Windows karena agen berjalan
 ---
 
 <p align="center">
-  <strong>ZEDEPE</strong><br>
-  <sub>Developed by Rumah Kardus Dev</sub>
+  <strong>Developed by Rumah Kardus Dev</strong>
 </p>
