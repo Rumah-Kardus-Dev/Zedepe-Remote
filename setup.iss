@@ -2,14 +2,20 @@
   #define EnvFile ".env.example"
 #endif
 
+#if EnvFile == ".env"
+  #define PinFlags "postinstall runascurrentuser unchecked"
+#else
+  #define PinFlags "postinstall runascurrentuser"
+#endif
+
 [Setup]
 AppName=Zedepe Remote
-AppVersion=1.4.1
+AppVersion=1.4.2
 AppPublisher=ZEDEPE
 AppContact=Rumah Kardus Dev
 AppComments=Developed by Rumah Kardus Dev
 AppCopyright=Copyright (C) 2026 ZEDEPE
-VersionInfoVersion=1.4.1
+VersionInfoVersion=1.4.2
 VersionInfoCompany=ZEDEPE
 VersionInfoDescription=Zedepe Remote Setup - Rumah Kardus Dev
 SetupIconFile=icon.ico
@@ -21,7 +27,7 @@ PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
 ChangesEnvironment=yes
 OutputDir=output
-OutputBaseFilename=zedepe_remote_v1.4.1
+OutputBaseFilename=zedepe_remote_v1.4.2
 
 [Tasks]
 Name: path; Description: "Add to PATH"
@@ -38,7 +44,7 @@ Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environmen
 
 [Run]
 Filename: "{sys}\icacls.exe"; Parameters: """{app}"" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX"; Flags: runhidden
-Filename: "{sys}\notepad.exe"; Parameters: """{app}\.env"""; Description: "Set up PIN"; Flags: postinstall runascurrentuser
+Filename: "{sys}\notepad.exe"; Parameters: """{app}\.env"""; Description: "Set up PIN"; Flags: {#PinFlags}
 
 [UninstallRun]
 Filename: "{app}\zr.exe"; Parameters: "stop"; Flags: runhidden; RunOnceId: "stop"

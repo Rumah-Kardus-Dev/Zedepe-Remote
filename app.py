@@ -94,12 +94,28 @@ def deck():
         return []
 
 
-def combo(text):
-    keys = [getattr(Key, k) if len(k) > 1 else k for k in text.split("+")]
+NUMPAD = {"num_lock": (0x90, 0x90), "num_divide": (0x6F, 0x6F), "num_multiply": (0x6A, 0x6A), "num_subtract": (0x6D, 0x6D),
+          "num_add": (0x6B, 0x6B), "num_enter": (0x0D, 0x0D), "num_decimal": (0x6E, 0x2E)}
+NUMPAD.update({f"num{i}": (0x60 + i, off) for i, off in enumerate((0x2D, 0x23, 0x28, 0x22, 0x25, 0x0C, 0x27, 0x24, 0x26, 0x21))})
+
+
+def stroke(name, down):
+    if name in NUMPAD:
+        on, off = NUMPAD[name]
+        extended = name in ("num_lock", "num_enter", "num_divide")
+        user32.keybd_event(on if user32.GetKeyState(0x90) & 1 else off, 0, extended | (0 if down else 2), 0)
+    else:
+        (kb.press if down else kb.release)(getattr(Key, name) if len(name) > 1 else name)
+
+
+def combo(text, delay=0):
+    keys = text.split("+") if isinstance(text, str) else text
     for k in keys:
-        kb.press(k)
+        stroke(k, True)
+        time.sleep(delay)
+    time.sleep(delay)
     for k in reversed(keys):
-        kb.release(k)
+        stroke(k, False)
 
 
 def brightness():
@@ -115,6 +131,7 @@ async def send_brightness(ws):
 
 
 NAMES = set("ctrl alt shift cmd esc tab caps_lock enter space backspace delete insert home end page_up page_down up down left right print_screen menu media_play_pause media_next media_previous".split()) | {f"f{i}" for i in range(1, 13)}
+NAMES |= set(NUMPAD) | set("scroll_lock pause ctrl_r shift_r alt_gr media_volume_mute media_volume_up media_volume_down".split()) | {f"f{i}" for i in range(13, 21)}
 SOUNDS, winmm, spk = DIR / "sounds", ctypes.windll.winmm, [0, None]
 
 
@@ -126,7 +143,7 @@ def speaker():
 
 def volume():
     v = speaker()
-    return {"t": "vol", "vol": round(v.GetMasterVolumeLevelScalar() * 100), "mute": bool(v.GetMute())}
+    return {"t": "vol", "vol": round(v.GetMasterVolumeLevelScalar() * 100), "mute": bool(v.GetMute()), "num": bool(user32.GetKeyState(0x90) & 1)}
 
 
 async def watch(ws):
@@ -183,7 +200,7 @@ async def send_apps(ws):
 async def preload(app):
     asyncio.create_task(refresh_apps())
     for d in deck():
-        if not d["id"].startswith("snd:"):
+        if not d["id"].startswith(("snd:", "mac:")):
             asyncio.create_task(asyncio.to_thread(cached_icon, d["id"]))
 
 
@@ -226,7 +243,11 @@ async def handle(ws, m):
         user32.mouse_event(0x800, 0, 0, int(m["y"]), 0)
     elif t == "run" and (item := next((d for d in deck() if d["id"] == m["id"]), None)):
         target = "shell:AppsFolder\\" + m["id"]
-        if m["id"].startswith("snd:"):
+        if m["id"].startswith("mac:"):
+            keys = item.get("keys", [])
+            if 2 <= len(keys) <= 10 and all(k in NAMES or len(k) == 1 for k in keys):
+                await asyncio.to_thread(combo, keys, 0.08 if item.get("seq") else 0)
+        elif m["id"].startswith("snd:"):
             play(m["id"][4:])
         elif not item.get("admin"):
             subprocess.Popen(["explorer.exe", target])

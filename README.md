@@ -3,7 +3,7 @@
 **Kontrol PC atau laptop Windows langsung dari browser HP melalui jaringan lokal.** Tidak perlu memasang aplikasi tambahan di HP dan tidak membutuhkan layanan cloud.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.4.1-blue?style=for-the-badge" alt="Version 1.4.1">
+  <img src="https://img.shields.io/badge/Version-1.4.2-blue?style=for-the-badge" alt="Version 1.4.2">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/Developer-Rumah%20Kardus%20Dev-black?style=for-the-badge" alt="Developer: Rumah Kardus Dev">
 </p>
@@ -25,6 +25,7 @@
 ## Fitur
 
 ### 🎛️ Deck
+- Macro kombinasi 2 sampai 10 tombol, ditekan bersamaan atau berurutan.
 - Shortcut aplikasi dengan ikon aslinya.
 - Opsi menjalankan aplikasi sebagai administrator.
 - Soundboard dengan dukungan berbagai format audio (MP3, WAV, FLAC, M4A, OGG, dan lainnya), termasuk audio dari file video.
@@ -37,6 +38,8 @@
 - Manajemen jendela aplikasi (window).
 
 ### ⌨️ Keyboard & Mouse
+- Numpad lengkap, dengan status NumLock mengikuti PC.
+- Backspace, Space, dan tombol panah di sekitar kolom input.
 - Touchpad untuk mengontrol kursor.
 - Input teks langsung dari HP.
 - Sesi input otomatis berakhir saat keyboard HP ditutup.
@@ -51,6 +54,7 @@
 - Editor teks bawaan.
 
 ### 🔐 Keamanan dan Personalisasi
+- Saklar tema siang dan malam beranimasi.
 - Login menggunakan PIN.
 - Sesi login tersimpan.
 - Otomatis logout dari semua perangkat saat PIN diganti.
@@ -82,7 +86,7 @@ build.bat
 Setelah proses build selesai, file installer tersedia di:
 
 ```text
-output\zedepe_remote_v1.4.1.exe
+output\zedepe_remote_v1.4.2.exe
 ```
 
 Jalankan installer dan ikuti proses instalasi. Lokasi instalasi dapat dipilih (default `C:\Zedepe Remote`), dan harus berupa folder baru atau kosong. Masukkan PIN yang akan digunakan untuk mengakses panel.
