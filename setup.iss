@@ -10,12 +10,12 @@
 
 [Setup]
 AppName=Zedepe Remote
-AppVersion=1.4.2
+AppVersion=1.4.3
 AppPublisher=ZEDEPE
 AppContact=Rumah Kardus Dev
 AppComments=Developed by Rumah Kardus Dev
 AppCopyright=Copyright (C) 2026 ZEDEPE
-VersionInfoVersion=1.4.2
+VersionInfoVersion=1.4.3
 VersionInfoCompany=ZEDEPE
 VersionInfoDescription=Zedepe Remote Setup - Rumah Kardus Dev
 SetupIconFile=icon.ico
@@ -27,34 +27,39 @@ PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
 ChangesEnvironment=yes
 OutputDir=output
-OutputBaseFilename=zedepe_remote_v1.4.2
+OutputBaseFilename=zedepe_remote_v1.4.3
 
 [Tasks]
 Name: path; Description: "Add to PATH"
 
 [Files]
+Source: "icons\*"; DestDir: "{app}\icons"; Flags: ignoreversion
 Source: "dist\zr\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "index.html"; DestDir: "{app}"; Flags: ignoreversion
 Source: "storage.js"; DestDir: "{app}"; Flags: ignoreversion
+Source: "music.js"; DestDir: "{app}"; Flags: ignoreversion
 Source: "favicon.png"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#EnvFile}"; DestDir: "{app}"; DestName: ".env"; Flags: onlyifdoesntexist
+Source: "{#EnvFile}"; DestDir: "{app}\database"; DestName: ".env"; Flags: onlyifdoesntexist
 
 [Registry]
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Tasks: path; Check: NeedsPath
 
 [Run]
 Filename: "{sys}\icacls.exe"; Parameters: """{app}"" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX"; Flags: runhidden
-Filename: "{sys}\notepad.exe"; Parameters: """{app}\.env"""; Description: "Set up PIN"; Flags: {#PinFlags}
+Filename: "{sys}\notepad.exe"; Parameters: """{app}\database\.env"""; Description: "Set up PIN"; Flags: {#PinFlags}
 
 [UninstallRun]
 Filename: "{app}\zr.exe"; Parameters: "stop"; Flags: runhidden; RunOnceId: "stop"
 
 [UninstallDelete]
+Type: filesandordirs; Name: "{app}\database"
+Type: filesandordirs; Name: "{app}\icons"
 Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{app}\sounds"
 Type: filesandordirs; Name: "{app}\cache"
 Type: files; Name: "{app}\.secret"
 Type: files; Name: "{app}\deck.json"
+Type: files; Name: "{app}\music.json"
 Type: files; Name: "{app}\zr.log"
 Type: files; Name: "{app}\.env"
 Type: dirifempty; Name: "{app}"
@@ -89,6 +94,11 @@ begin
   if not Result then MsgBox('Choose a new or empty folder, for example D:\Zedepe Remote.', mbError, MB_OK);
 end;
 
+procedure MoveToData(N: String);
+begin
+  RenameFile(ExpandConstant('{app}\') + N, ExpandConstant('{app}\database\') + N);
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var C: Integer;
 begin
@@ -96,6 +106,13 @@ begin
   Exec(ExpandConstant('{sys}\schtasks.exe'), '/end /tn Zedepe', '', SW_HIDE, ewWaitUntilTerminated, C);
   Exec(ExpandConstant('{sys}\schtasks.exe'), '/delete /tn Zedepe /f', '', SW_HIDE, ewWaitUntilTerminated, C);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM zr.exe', '', SW_HIDE, ewWaitUntilTerminated, C);
+  ForceDirectories(ExpandConstant('{app}\database'));
+  MoveToData('.env');
+  MoveToData('.secret');
+  MoveToData('deck.json');
+  MoveToData('music.json');
+  MoveToData('sounds');
+  MoveToData('certs');
   Result := '';
 end;
 

@@ -9,3 +9,5 @@ dist/
 output/
 __pycache__/
 *.spec
+music.json
+database/
