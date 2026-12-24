@@ -1,0 +1,13 @@
+.env
+.secret
+deck.json
+sounds/
+cache/
+zr.log
+build/
+dist/
+output/
+__pycache__/
+*.spec
+music.json
+database/
