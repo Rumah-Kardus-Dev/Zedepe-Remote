@@ -1,5 +1,6 @@
 import asyncio, ctypes, hashlib, hmac, io, json, os, secrets, socket, subprocess, sys, time
 from ctypes import wintypes as W
+from concurrent.futures import ThreadPoolExecutor
 import wave
 from functools import lru_cache
 from pathlib import Path
@@ -129,8 +130,11 @@ def brightness():
         return None
 
 
+BRIGHT = ThreadPoolExecutor(1)
+
+
 async def send_brightness(ws):
-    await ws.send_json({"t": "bri", "bri": await asyncio.to_thread(brightness)})
+    await ws.send_json({"t": "bri", "bri": await asyncio.get_running_loop().run_in_executor(BRIGHT, brightness)})
 
 
 NAMES = set("ctrl alt shift cmd esc tab caps_lock enter space backspace delete insert home end page_up page_down up down left right print_screen menu media_play_pause media_next media_previous".split()) | {f"f{i}" for i in range(1, 13)}
@@ -213,7 +217,9 @@ async def favicon(r):
 
 async def handle(ws, m):
     t = m["t"]
-    if t == "vol":
+    if t == "ping":
+        await ws.send_json({"t": "pong"})
+    elif t == "vol":
         speaker().SetMasterVolumeLevelScalar(min(max(m["v"], 0), 100) / 100, None)
     elif t == "mute":
         speaker().SetMute(bool(m["on"]), None)
@@ -390,20 +396,30 @@ def my_ip():
 
 async def announce(app):
     async def loop():
-        zc, last = None, None
+        zc, last, seen, born = None, None, time.time(), 0
         while True:
-            ip = my_ip()
-            if ip != last:
-                if zc:
-                    await zc.async_close()
-                zc, last = None, ip
-                if ip:
-                    zc = AsyncZeroconf(interfaces=[ip])
-                    await zc.async_register_service(ServiceInfo(
-                        "_http._tcp.local.", "zedepe._http._tcp.local.", port=PORT,
-                        addresses=[socket.inet_aton(ip)], server=DOMAIN + "."))
-                    print(f"Open http://{DOMAIN}:{PORT} or http://{ip}:{PORT}")
-            await asyncio.sleep(15)
+            now, ip = time.time(), my_ip()
+            if ip != last or now - seen > 60 or now - born > 600:
+                try:
+                    old, zc = zc, None
+                    if old:
+                        try:
+                            await old.async_close()
+                        except Exception as error:
+                            print("mDNS:", error)
+                    if ip:
+                        zc = AsyncZeroconf(interfaces=[ip])
+                        await zc.async_register_service(ServiceInfo(
+                            "_http._tcp.local.", "zedepe._http._tcp.local.", port=PORT,
+                            addresses=[socket.inet_aton(ip)], server=DOMAIN + "."), allow_name_change=True)
+                        if ip != last:
+                            print(f"Open http://{DOMAIN}:{PORT} or http://{ip}:{PORT}")
+                    last, born = ip, now
+                except Exception as error:
+                    print("mDNS:", error)
+                    last = None
+            seen = now
+            await asyncio.sleep(3)
 
     task = asyncio.create_task(loop())
     yield
@@ -421,4 +437,4 @@ app.router.add_static("/icons", DIR / "icons")
 
 
 def main():
-    web.run_app(app, port=PORT, access_log=None)
+    web.run_app(app, port=PORT, access_log=None, loop=asyncio.SelectorEventLoop())
