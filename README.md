@@ -3,7 +3,7 @@
 **Kontrol PC atau laptop Windows langsung dari browser HP melalui jaringan lokal.** Tidak perlu memasang aplikasi tambahan di HP dan tidak membutuhkan layanan cloud.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.4.4-blue?style=for-the-badge" alt="Version 1.4.4">
+  <img src="https://img.shields.io/badge/Version-1.4.5-blue?style=for-the-badge" alt="Version 1.4.5">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11">
   <img src="https://img.shields.io/badge/Developer-Rumah%20Kardus%20Dev-black?style=for-the-badge" alt="Developer: Rumah Kardus Dev">
 </p>
@@ -47,6 +47,8 @@
 - Dukungan tombol fungsi F1–F12.
 
 ### 📁 Storage
+- Susunan seperti File Explorer, dengan opsi mengingat folder terakhir.
+- Ikon sesuai jenis file, serta thumbnail gambar (termasuk HEIC), video, dan cover audio. File `.exe` dan shortcut memakai ikon aslinya.
 - File manager dengan fitur Quick Access.
 - Upload dan download file.
 - Salin dan pindahkan file.
@@ -54,6 +56,7 @@
 - Editor teks bawaan.
 
 ### 🎵 Music Player
+- Favorites, Playlists, Albums, Artists, dan Folders, dengan pengurutan dan putar semua.
 - Memutar musik dari folder di PC, suaranya keluar dari PC tanpa membuka jendela apa pun.
 - Subfolder menjadi folder sortir, lengkap dengan cover album, pencarian, shuffle, dan repeat.
 - Mendukung MP3, FLAC, WAV, M4A, OGG, Opus, WMA, dan format lainnya.
@@ -91,7 +94,7 @@ build.bat
 Setelah proses build selesai, file installer tersedia di:
 
 ```text
-output\zedepe_remote_v1.4.4.exe
+output\zedepe_remote_v1.4.5.exe
 ```
 
 Jalankan installer dan ikuti proses instalasi. Lokasi instalasi dapat dipilih (default `C:\Zedepe Remote`), dan harus berupa folder baru atau kosong. Masukkan PIN yang akan digunakan untuk mengakses panel.
@@ -184,6 +187,10 @@ Agen tersebut menangani:
 | `index.html` | Antarmuka utama aplikasi. |
 | `setup.iss` | Konfigurasi installer Inno Setup. |
 | `build.bat` | Script otomatisasi proses build. |
+
+## Kredit
+
+Logo bahasa pemrograman pada ikon file berasal dari [Devicon](https://github.com/devicons/devicon) (lisensi MIT). Setiap logo adalah merek dagang pemiliknya.
 
 ## Keamanan
 
